@@ -7,7 +7,8 @@
     const checkedIds = new Set()
     // 第一遍：收集所有缺失的ID
     for (const link of citeLinks) {
-      const targetId = link.hash.slice(1)
+      // 使用 getAttribute 获取原始 href，避免 URL 编码问题
+      const targetId = link.getAttribute('href').slice(1)
       if (!checkedIds.has(targetId)) {
         checkedIds.add(targetId)
         if (!document.getElementById(targetId)) {
@@ -18,22 +19,22 @@
     if (!missingIds.size) return // 无错误时不进行DOM操作
 
     // 第二遍：批量添加错误提示
-    const fragment = document.createDocumentFragment()
     const template = document.createElement('template')
     template.innerHTML = ' <strong class="error">哈佛引用格式错误</strong>'
 
     for (const link of citeLinks) {
-      if (missingIds.has(link.hash.slice(1))) {
-        const error = template.content.cloneNode(true)
-        link.after(error)
+      if (missingIds.has(link.getAttribute('href').slice(1))) {
+        link.after(template.content.cloneNode(true))
       }
     }
   }
 
   // 根据文档状态选择执行时机
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init)
-  } else {
-    init()
+  if (mw.config.get('wgNamespaceNumber') === 0) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init)
+    } else {
+      init()
+    }
   }
 })()
